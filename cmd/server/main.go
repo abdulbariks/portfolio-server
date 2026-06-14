@@ -2,31 +2,39 @@ package main
 
 import (
 	"log"
+	"os"
 	"portfolio-server/config"
 	"portfolio-server/middleware"
 	"portfolio-server/modules/auth"
 	"portfolio-server/modules/project"
 
 	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
 	"golang.org/x/crypto/bcrypt"
 )
 
 func main() {
-	// 1. Connect to DB
+	// 1. Load Environmental Variables BEFORE configuring anything else
+	err := godotenv.Load()
+	if err != nil {
+		log.Println("Warning: No .env file found, fetching parameters from system variables")
+	}
+
+	// 2. Connect to DB
 	config.ConnectDB()
 
-	// 2. Run Database Seeder
+	// 3. Run Database Seeder
 	seedAdminUser()
 
-	// 3. Auto Migrate Module Tables
+	// 4. Auto Migrate Module Tables
 	config.DB.AutoMigrate(&project.Project{})
 
-	// 4. Dependency Injection for Projects
+	// 5. Dependency Injection for Projects
 	projectRepo := project.NewRepository(config.DB)
 	projectService := project.NewService(projectRepo)
 	projectHandler := project.NewHandler(projectService)
 
-	// 5. Setup Routing
+	// 6. Setup Routing
 	r := gin.Default()
 
 	// Public Routes
@@ -43,11 +51,16 @@ func main() {
 		protected.DELETE("/:id", projectHandler.Delete)
 	}
 
-	log.Println("Server running on port 8080")
-	r.Run(":8080")
+	// Dynamic fallback binding port setup
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	log.Printf("Server running on port %s", port)
+	r.Run(":" + port)
 }
 
-// Data Seeder Function
 func seedAdminUser() {
 	var count int64
 	config.DB.Model(&config.User{}).Where("role = ?", "admin").Count(&count)

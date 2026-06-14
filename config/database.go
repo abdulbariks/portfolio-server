@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"log"
+	"os"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -14,12 +15,16 @@ type User struct {
 	gorm.Model
 	Email    string `gorm:"unique;not null"`
 	Password string `gorm:"not null"`
-	Role     string `gorm:"default:'user'"` // 'admin' or 'user'
+	Role     string `gorm:"default:'user'"`
 }
 
 func ConnectDB() {
-	// Adjust connection string parameters as needed
-	dsn := "host=localhost user=postgres password=yourpassword dbname=modular_db port=5432 sslmode=disable"
+	// Pull the DSN from env variables
+	dsn := os.Getenv("DB_DSN")
+	if dsn == "" {
+		log.Fatal("DB_DSN environment variable is not set")
+	}
+
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
@@ -27,7 +32,6 @@ func ConnectDB() {
 
 	fmt.Println("Database connected successfully.")
 
-	// Auto Migrate Global Models
 	db.AutoMigrate(&User{})
 	DB = db
 }

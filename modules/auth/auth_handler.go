@@ -2,6 +2,7 @@ package auth
 
 import (
 	"net/http"
+	"os"
 	"portfolio-server/config"
 	"time"
 
@@ -10,7 +11,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-var jwtKey = []byte("your_secret_key") // Use an env variable in production
+// var jwtKey = []byte("your_secret_key") // Use an env variable in production
+var jwtKey = []byte(os.Getenv("JWT_SECRET"))
 
 func LoginHandler(c *gin.Context) {
 	var input LoginDTO

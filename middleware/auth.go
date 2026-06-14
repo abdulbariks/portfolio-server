@@ -2,19 +2,21 @@ package middleware
 
 import (
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )
 
-var jwtKey = []byte("your_secret_key")
-
 func RequireAdmin() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		// Read the secret inside the handler context dynamically
+		jwtKey := []byte(os.Getenv("JWT_SECRET"))
+
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
-			c.JSON(http.StatusUnavailableForLegalReasons, gin.H{"error": "Authorization header missing"})
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Authorization header missing"})
 			c.Abort()
 			return
 		}
@@ -39,14 +41,13 @@ func RequireAdmin() gin.HandlerFunc {
 			return
 		}
 
-		role := (*claims)["role"].(string)
+		role, _ := (*claims)["role"].(string)
 		if role != "admin" {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Access denied: Admins only"})
 			c.Abort()
 			return
 		}
 
-		// Pass user details to downstream contexts if needed
 		c.Set("userId", (*claims)["userId"])
 		c.Next()
 	}
